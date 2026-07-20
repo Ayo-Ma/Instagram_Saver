@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vault</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23111'/%3E%3Ccircle cx='20' cy='12' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<script async src="https://www.instagram.com/embed.js"></script>
+<style>
+  :root{
+    --bg:#FFFFFF; --surface:#F7F7F7; --elevated:#F0F0F0;
+    --border:#D9D9D9; --border-soft:#E8E8E8;
+    --text:#111111; --text-secondary:#555555; --text-tertiary:#8A8A8A;
+    --accent:#111111; --accent-dim:#1111111a; --accent-border:#1111114d;
+    --font:'Poppins',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  ::selection{background:#111111;color:#FFFFFF}
+  button,input,textarea{font-family:var(--font)}
+  button{cursor:pointer}
+  a{color:inherit}
+
+  @keyframes dotFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes toastUp{0%{transform:translate(-50%,20px);opacity:0}15%,85%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-6px);opacity:0}}
+
+  .shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+  @media (max-width:859px){ .shell{grid-template-columns:1fr} }
+
+  .sidebar{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;border-right:1px solid var(--border-soft);padding:32px 24px;overflow-y:auto}
+  @media (max-width:859px){ .sidebar{display:none} }
+
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:48px}
+  .brand-dot{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a3a3a,#111 55%,#000 100%);position:relative;flex-shrink:0;animation:dotFloat 3.2s ease-in-out infinite}
+  .brand-dot::after{content:'';position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;top:9px;left:9px;box-shadow:0 0 6px 1px rgba(255,255,255,0.4)}
+  .brand-name{font-family:var(--font);font-weight:800;font-size:18px;letter-spacing:-0.01em}
+  .section-label{font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:var(--text-tertiary);margin-bottom:12px;font-weight:500}
+  .nav-item{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;border:none;border-left:2px solid transparent;margin-left:-13px;padding:8px 12px;color:var(--text-tertiary);font-size:13px;border-radius:0 8px 8px 0}
+  .nav-item:hover{background:var(--elevated)}
+  .nav-item.active{color:var(--text);border-left-color:var(--text)}
+  .nav-item + .nav-item{margin-top:2px}
+  .sidebar-footer{margin-top:auto;font-size:11px;color:var(--text-tertiary);padding-top:24px}
+
+  main{padding:64px 64px 96px;max-width:1180px}
+  @media (max-width:859px){ main{padding:24px 16px 96px} }
+
+  .bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:#FFFFFF;border-top:1px solid var(--border-soft);padding:10px 20px;justify-content:space-around;z-index:10}
+  @media (max-width:859px){ .bottom-nav{display:flex} }
+  .bottom-nav button{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:none;color:var(--text-tertiary);font-size:10px;text-transform:uppercase;letter-spacing:0.06em}
+  .bottom-nav button.active{color:var(--text)}
+
+  .pill-btn{background:transparent;border:1px solid var(--border);color:var(--text);font-size:13px;padding:11px 20px;border-radius:14px;white-space:nowrap}
+  .pill-btn:hover{border-color:var(--accent)}
+  .pill-btn-sm{background:transparent;border:1px solid var(--border);color:var(--text-secondary);font-size:12px;padding:8px 14px;border-radius:14px}
+  .pill-btn-sm:hover{border-color:var(--accent-border);color:var(--accent)}
+  .btn-primary{background:var(--accent);color:#FFFFFF;font-weight:600;font-size:13px;padding:11px 22px;border-radius:14px;border:none}
+  .btn-primary:hover{background:#333333}
+  .btn-ghost{background:transparent;color:var(--text-secondary);font-size:13px;padding:11px 16px;border-radius:14px;border:none}
+
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text);border:1px solid var(--border);background:var(--elevated);padding:6px 12px;border-radius:999px;margin-bottom:16px}
+  header.page-header{margin-bottom:32px;padding-bottom:24px;border-bottom:1px solid var(--border-soft)}
+  .page-title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{font-family:var(--font);font-weight:800;font-size:clamp(32px,5vw,56px);letter-spacing:-0.02em;margin:0}
+  .page-sub{color:var(--text-secondary);font-size:14px;max-width:560px;margin:16px 0 0}
+
+  .field-label{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-tertiary);margin-bottom:8px;display:block}
+  .field-input{width:100%;box-sizing:border-box;background:#FFFFFF;border:1px solid var(--border);border-radius:14px;padding:13px 16px;font-size:13px;color:var(--text)}
+  .field-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+  textarea.field-input{resize:vertical}
+
+  .card{background:var(--surface);border:1px solid var(--border-soft);border-radius:20px;padding:24px}
+  .spinner{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--accent);animation:spin 0.8s linear infinite;flex-shrink:0}
+  .loading-row{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-tertiary)}
+
+  .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+  .cat-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:20px;padding:24px;text-align:left;display:flex;flex-direction:column;gap:14px;width:100%}
+  .cat-card:hover{transform:translateY(-4px);border-color:var(--border)}
+  .cat-icon{width:44px;height:44px;border-radius:12px;background:var(--elevated);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:20px}
+  .cat-name{font-family:var(--font);font-weight:700;font-size:16px;margin-bottom:4px}
+  .cat-count{font-size:12px;color:var(--text-tertiary)}
+
+  .empty{background:var(--elevated);border:1px dashed var(--border);border-radius:20px;padding:32px 24px;text-align:center;margin-bottom:16px}
+  .empty.big{padding:56px 24px}
+  .empty-dot{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a3a3a,#111 55%,#000 100%);margin:0 auto 12px}
+  .empty h4{font-family:var(--font);font-weight:700;font-size:15px;margin:0 0 4px}
+  .empty.big h4{font-size:18px;margin-bottom:6px}
+  .empty p{font-size:12px;color:var(--text-tertiary);margin:0}
+
+  .section-heading{font-family:var(--font);font-weight:600;font-size:15px;color:var(--text);margin:32px 0 16px;text-transform:uppercase;letter-spacing:0.06em;display:flex;align-items:center;gap:8px}
+  .section-heading::before{content:'';width:12px;height:1px;background:var(--accent)}
+
+  .item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-bottom:16px}
+  .item-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:20px;overflow:hidden}
+  .item-card:hover{border-color:var(--border)}
+  .item-embed{background:#FFFFFF;padding:2px;min-height:120px}
+  .item-body{padding:16px}
+  .item-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:0.06em;padding:5px 12px;border-radius:999px;border:1px solid var(--border);color:var(--text-secondary);background:var(--elevated);margin-bottom:10px}
+  .item-badge .dot{width:5px;height:5px;border-radius:50%;background:var(--text-tertiary)}
+  .item-meta{font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px}
+  .item-caption{font-family:var(--font);font-weight:600;font-size:14px;margin-bottom:8px;line-height:1.3}
+  .item-author{font-size:11px;color:var(--text-tertiary);margin-bottom:14px}
+  .item-correct{border-top:1px solid var(--border-soft);padding-top:12px}
+  .item-correct .label{font-size:10px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px}
+  .chip-row{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:10px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);color:var(--text-tertiary);background:transparent}
+  .chip:hover{color:var(--text);border-color:var(--border)}
+  .chip.active{border-color:var(--accent-border);color:var(--accent);background:var(--accent-dim)}
+
+  .creator-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+  .creator-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:20px;padding:16px}
+  .creator-card:hover{transform:translateY(-4px);border-color:var(--border)}
+  .creator-pic{width:52px;height:52px;border-radius:50%;background:linear-gradient(140deg,#e2e2e2,#f7f7f7);border:1px solid var(--border);margin-bottom:12px;object-fit:cover;display:block}
+  .creator-name{font-family:var(--font);font-weight:600;font-size:14px;margin-bottom:2px}
+  .creator-followers{font-size:11px;color:var(--text-tertiary);margin-bottom:10px}
+  .creator-note{font-size:12px;color:var(--text-secondary);margin-bottom:16px;line-height:1.5;white-space:pre-wrap}
+  .creator-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .creator-actions button{font-size:11px;padding:6px 12px;border-radius:14px;border:1px solid var(--border);color:var(--text-secondary);background:transparent}
+  .creator-actions button:hover{color:var(--text)}
+  .creator-actions .danger:hover{border-color:#8A8A8A;color:#333}
+
+  .toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#FFFFFF;border:1px solid var(--border);border-radius:999px;padding:10px 16px 10px 10px;font-size:12px;color:var(--text);box-shadow:0 12px 32px -8px rgba(0,0,0,0.18);animation:toastUp 2.6s cubic-bezier(0.16,1,0.3,1);z-index:20}
+  @media (max-width:859px){ .toast{bottom:76px} }
+  .toast-dot{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3a3a3a,#111 55%,#000 100%);position:relative;flex-shrink:0}
+  .toast-dot::after{content:'';position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;top:8px;left:8px;box-shadow:0 0 6px 1px rgba(255,255,255,0.4)}
+
+  .center-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+  .config-card{max-width:460px;border:1px solid var(--border-soft);border-radius:20px;padding:32px;background:var(--surface)}
+  .config-card h2{font-family:var(--font);font-weight:800;margin:16px 0 8px}
+  .config-card p{color:var(--text-secondary);font-size:13px;line-height:1.6}
+  .config-card code{background:var(--elevated);border:1px solid var(--border);border-radius:6px;padding:2px 6px;font-size:12px}
+</style>
+</head>
+<body>
+<div id="app-root"></div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+// ---- Fill these in after running supabase-schema.sql and deploying the
+// classify-link / fetch-creator-profile Edge Functions. See README.md. ----
+const SUPABASE_URL = 'https://sicadukaynamfsgweeme.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpY2FkdWtheW5hbWZzZ3dlZW1lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ0ODUzOTIsImV4cCI6MjEwMDA2MTM5Mn0.Nhcw22Trs_xz9lR8vLa5FDX6hrUjrqhwHhFFcTPs71A';
+
+const CONFIGURED = !/YOUR_SUPABASE_URL/.test(SUPABASE_URL) && !/YOUR_SUPABASE_ANON_KEY/.test(SUPABASE_ANON_KEY);
+
+const root = document.getElementById('app-root');
+
+if (!CONFIGURED) {
+  root.innerHTML = `
+    <div class="center-screen">
+      <div class="config-card">
+        <div class="brand-dot" style="margin:0 auto"></div>
+        <h2>Vault isn't configured yet</h2>
+        <p>Add your Supabase project URL and anon key to the config block at the
+        top of <code>collector.html</code>'s script, after running
+        <code>supabase-schema.sql</code> and deploying the two Edge Functions.
+        See <code>README.md</code> for the full setup steps.</p>
+      </div>
+    </div>`;
+} else {
+  boot();
+}
+
+async function boot() {
+  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const state = {
+    loading: true,
+    activeTab: 'content',
+    categories: [],
+    items: [],
+    creators: [],
+    selectedCategoryId: null,
+    newCategoryOpen: false,
+    addLinkLoading: false,
+    creatorFormOpen: false,
+    creatorForm: { step: 'entry', profileUrl: '', username: '', displayName: '', followers: '', note: '', profilePicUrl: '' },
+    editingCreatorId: null,
+    refreshingCreatorId: null,
+    toast: null,
+  };
+  let toastTimer = null;
+
+  root.innerHTML = `<div class="center-screen"><div class="loading-row"><div class="spinner"></div>Loading your archive…</div></div>`;
+
+  try {
+    let { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      const { error } = await sb.auth.signInAnonymously();
+      if (error) throw error;
+    }
+    await loadAll();
+  } catch (e) {
+    root.innerHTML = `<div class="center-screen"><div class="config-card"><h2>Couldn't connect</h2><p>${esc(e.message || String(e))}</p></div></div>`;
+    return;
+  }
+
+  state.loading = false;
+  render();
+
+  async function loadAll() {
+    const [{ data: categories, error: e1 }, { data: items, error: e2 }, { data: creators, error: e3 }] = await Promise.all([
+      sb.from('categories').select('*').order('created_at', { ascending: true }),
+      sb.from('items').select('*').order('created_at', { ascending: false }),
+      sb.from('creators').select('*').order('created_at', { ascending: false }),
+    ]);
+    if (e1) throw e1;
+    if (e2) throw e2;
+    if (e3) throw e3;
+    state.categories = categories || [];
+    state.items = items || [];
+    state.creators = creators || [];
+  }
+
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function timeAgo(iso) {
+    const diff = Date.now() - new Date(iso).getTime();
+    const min = Math.floor(diff / 60000);
+    if (min < 1) return 'just now';
+    if (min < 60) return min + 'm ago';
+    const hr = Math.floor(min / 60);
+    if (hr < 24) return hr + 'h ago';
+    const day = Math.floor(hr / 24);
+    if (day < 7) return day + 'd ago';
+    const wk = Math.floor(day / 7);
+    if (wk < 5) return wk + 'w ago';
+    return Math.floor(day / 30) + 'mo ago';
+  }
+  function usernameFromUrl(url) {
+    const m = (url || '').match(/instagram\.com\/([^/?]+)/i);
+    if (!m) return null;
+    const seg = m[1].replace(/\/$/, '');
+    if (['p', 'reel', 'reels', 'tv', 'stories'].includes(seg.toLowerCase())) return null;
+    return seg;
+  }
+  function showToast(msg) {
+    clearTimeout(toastTimer);
+    state.toast = msg;
+    renderToast();
+    toastTimer = setTimeout(() => { state.toast = null; renderToast(); }, 2600);
+  }
+  function renderToast() {
+    const el = document.getElementById('toast-slot');
+    if (!el) return;
+    el.innerHTML = state.toast
+      ? `<div class="toast"><div class="toast-dot"></div>${esc(state.toast)}</div>`
+      : '';
+  }
+  function processEmbeds() {
+    if (window.instgrm && window.instgrm.Embeds) window.instgrm.Embeds.process();
+    else setTimeout(processEmbeds, 300);
+  }
+
+  // ---------------- render ----------------
+
+  function render() {
+    const isContent = state.activeTab === 'content';
+    const isCreators = state.activeTab === 'creators';
+    root.innerHTML = `
+      <div class="shell">
+        <nav class="sidebar">
+          <div class="brand"><div class="brand-dot"></div><span class="brand-name">Vault</span></div>
+          <div class="section-label">Collect</div>
+          <button class="nav-item ${isContent ? 'active' : ''}" data-action="go-content">${iconArchive()}Archive</button>
+          <button class="nav-item ${isCreators ? 'active' : ''}" data-action="go-creators">${iconCreators()}Creators</button>
+          <div class="sidebar-footer">Private archive · single user</div>
+        </nav>
+        <main>
+          ${isContent ? renderContent() : renderCreators()}
+        </main>
+        <nav class="bottom-nav">
+          <button class="${isContent ? 'active' : ''}" data-action="go-content">${iconArchive()}Archive</button>
+          <button class="${isCreators ? 'active' : ''}" data-action="go-creators">${iconCreators()}Creators</button>
+        </nav>
+        <div id="toast-slot"></div>
+      </div>`;
+    renderToast();
+    processEmbeds();
+  }
+
+  function iconArchive() {
+    return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>`;
+  }
+  function iconCreators() {
+    return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"></path></svg>`;
+  }
+
+  function renderContent() {
+    const cat = state.categories.find(c => c.id === state.selectedCategoryId);
+    if (cat) return renderCategoryDetail(cat);
+
+    const catCards = state.categories.map(c => {
+      const count = state.items.filter(i => i.category_id === c.id).length;
+      return `
+        <button class="cat-card" data-action="select-category" data-id="${c.id}">
+          <div class="cat-icon">${esc(c.icon)}</div>
+          <div>
+            <div class="cat-name">${esc(c.name)}</div>
+            <div class="cat-count">${count} saved</div>
+          </div>
+        </button>`;
+    }).join('');
+
+    return `
+      <header class="page-header">
+        <span class="eyebrow">Your archive</span>
+        <div class="page-title-row">
+          <h1>Archive</h1>
+          <button class="pill-btn" data-action="toggle-new-category">+ New Category</button>
+        </div>
+      </header>
+
+      ${state.newCategoryOpen ? `
+        <div class="card" style="margin-bottom:32px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+          <div style="flex:1;min-width:160px">
+            <span class="field-label">Name</span>
+            <input id="new-cat-name" type="text" class="field-input" placeholder="e.g. Fashion">
+          </div>
+          <div style="width:90px">
+            <span class="field-label">Icon</span>
+            <input id="new-cat-icon" type="text" class="field-input" placeholder="📌" maxlength="4" style="text-align:center;font-size:16px">
+          </div>
+          <button class="btn-primary" data-action="create-category">Create</button>
+          <button class="btn-ghost" data-action="toggle-new-category">Cancel</button>
+        </div>` : ''}
+
+      ${state.categories.length > 0 ? `<div class="cat-grid">${catCards}</div>` : `
+        <div class="empty big">
+          <div class="empty-dot" style="animation:dotFloat 3.2s ease-in-out infinite"></div>
+          <h4>Your archive starts with one idea.</h4>
+          <p>No categories yet</p>
+          <div style="margin-top:16px"><button class="pill-btn" data-action="toggle-new-category">Create category</button></div>
+        </div>`}
+    `;
+  }
+
+  function renderCategoryDetail(cat) {
+    const items = state.items.filter(i => i.category_id === cat.id);
+    const reels = items.filter(i => i.type === 'reel');
+    const carousels = items.filter(i => i.type === 'carousel');
+    const posts = items.filter(i => i.type === 'post');
+
+    return `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <button class="pill-btn-sm" data-action="back-to-list">← Archive</button>
+      </div>
+      <header class="page-header" style="margin-bottom:40px">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px">
+          <span style="font-size:32px">${esc(cat.icon)}</span>
+          <h1 style="font-size:clamp(28px,4vw,44px)">${esc(cat.name)}</h1>
+        </div>
+        <p style="color:var(--text-tertiary);font-size:13px;margin:0">${items.length} saved</p>
+      </header>
+
+      <div class="card" style="margin-bottom:40px">
+        <span class="field-label">Paste Instagram link</span>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <input id="add-link-input" type="text" class="field-input" style="flex:1;min-width:220px" placeholder="instagram.com/reel/..." ${state.addLinkLoading ? 'disabled' : ''}>
+          <button class="btn-primary" data-action="add-link" ${state.addLinkLoading ? 'disabled' : ''}>Add</button>
+        </div>
+        ${state.addLinkLoading ? `<div class="loading-row" style="margin-top:14px"><div class="spinner"></div>Reading link, sorting into a section…</div>` : ''}
+      </div>
+
+      ${renderItemSection('Reels', reels, 'No reels saved', false)}
+      ${renderItemSection('Carousels', carousels, 'No carousels saved', true)}
+      ${renderItemSection('Post', posts, 'No single posts saved', false)}
+    `;
+  }
+
+  function renderItemSection(title, items, emptyLabel, animateDot) {
+    if (items.length === 0) {
+      return `
+        <div class="empty">
+          <div class="empty-dot" ${animateDot ? 'style="animation:dotFloat 3.2s ease-in-out infinite"' : 'style="opacity:0.4"'}></div>
+          <h4>${title === 'Reels' ? 'Nothing moving yet.' : title === 'Carousels' ? 'No slides filed yet.' : 'Nothing filed here.'}</h4>
+          <p>${emptyLabel}</p>
+        </div>`;
+    }
+    return `
+      <div class="section-heading">${title}</div>
+      <div class="item-grid">${items.map(renderItemCard).join('')}</div>`;
+  }
+
+  function renderItemCard(item) {
+    const author = usernameFromUrl(item.source_url);
+    const badge = item.type === 'reel'
+      ? `<span class="item-badge"><span class="dot"></span>Reel</span>`
+      : item.type === 'carousel'
+      ? `<span class="item-badge"><span class="dot"></span>Carousel</span>`
+      : `<span class="item-badge"><span class="dot"></span>Post</span>`;
+    return `
+      <div class="item-card">
+        <div class="item-embed">
+          <blockquote class="instagram-media" data-instgrm-permalink="${esc(item.source_url)}" data-instgrm-version="14" style="background:#FFF;border:0;margin:0;width:100%;min-width:0">
+            <a href="${esc(item.source_url)}"></a>
+          </blockquote>
+        </div>
+        <div class="item-body">
+          ${badge}
+          <div class="item-meta">${timeAgo(item.created_at)}</div>
+          ${item.caption ? `<div class="item-caption">${esc(item.caption)}</div>` : ''}
+          ${author ? `<div class="item-author">@${esc(author)}</div>` : ''}
+          <div class="item-correct">
+            <div class="label">Not quite right?</div>
+            <div class="chip-row">
+              <button class="chip ${item.type === 'reel' ? 'active' : ''}" data-action="correct-type" data-id="${item.id}" data-type="reel">Reel</button>
+              <button class="chip ${item.type === 'carousel' ? 'active' : ''}" data-action="correct-type" data-id="${item.id}" data-type="carousel">Carousel</button>
+              <button class="chip ${item.type === 'post' ? 'active' : ''}" data-action="correct-type" data-id="${item.id}" data-type="post">Post</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderCreators() {
+    const cf = state.creatorForm;
+    return `
+      <header class="page-header">
+        <div class="page-title-row">
+          <h1>Creators</h1>
+          <button class="pill-btn" data-action="start-add-creator">+ Add Creator</button>
+        </div>
+        <p class="page-sub">A running list of the people worth remembering — with your own notes on why.</p>
+      </header>
+
+      ${state.creatorFormOpen ? `
+        <div class="card" style="margin-bottom:32px;max-width:440px">
+          ${cf.step === 'entry' ? `
+            <span class="field-label">Profile link</span>
+            <input id="creator-url-input" type="text" class="field-input" placeholder="instagram.com/username" style="margin-bottom:12px">
+            <div style="display:flex;gap:10px">
+              <button class="btn-primary" data-action="lookup-creator">Look up profile</button>
+              <button class="btn-ghost" data-action="cancel-add-creator">Cancel</button>
+            </div>` : ''}
+          ${cf.step === 'loading' ? `
+            <div class="loading-row" style="padding:20px 0"><div class="spinner"></div>Fetching public profile data…</div>` : ''}
+          ${cf.step === 'edit' ? `
+            <div style="display:flex;flex-direction:column;gap:12px">
+              <div><span class="field-label">Display name</span><input id="creator-display-name" type="text" class="field-input" value="${esc(cf.displayName)}"></div>
+              <div><span class="field-label">Followers</span><input id="creator-followers" type="text" class="field-input" placeholder="not found — enter manually" value="${esc(cf.followers)}"></div>
+              <div><span class="field-label">What do you like about them? *</span><textarea id="creator-note" rows="3" class="field-input" placeholder="Required — what makes this creator worth following">${esc(cf.note)}</textarea></div>
+              <div style="display:flex;gap:10px">
+                <button class="btn-primary" data-action="save-creator">Save creator</button>
+                <button class="btn-ghost" data-action="cancel-add-creator">Cancel</button>
+              </div>
+            </div>` : ''}
+        </div>` : ''}
+
+      ${state.creators.length > 0 ? `<div class="creator-grid">${state.creators.map(renderCreatorCard).join('')}</div>` : `
+        <div class="empty big">
+          <div class="empty-dot"></div>
+          <h4>Collect creators worth remembering.</h4>
+          <p>No creators yet</p>
+          <div style="margin-top:16px"><button class="pill-btn" data-action="start-add-creator">Add a creator</button></div>
+        </div>`}
+    `;
+  }
+
+  function renderCreatorCard(c) {
+    const isEditing = state.editingCreatorId === c.id;
+    const isRefreshing = state.refreshingCreatorId === c.id;
+    if (isEditing) {
+      return `
+        <div class="creator-card" data-creator-id="${c.id}">
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <input data-field="displayName" type="text" class="field-input" value="${esc(c.display_name || '')}">
+            <input data-field="followers" type="text" class="field-input" placeholder="followers" value="${esc(c.follower_count || '')}">
+            <textarea data-field="note" rows="3" class="field-input">${esc(c.note || '')}</textarea>
+            <div style="display:flex;gap:8px">
+              <button class="btn-primary" style="padding:8px 16px;font-size:12px" data-action="save-edit-creator" data-id="${c.id}">Save</button>
+              <button class="btn-ghost" style="padding:8px 16px;font-size:12px" data-action="cancel-edit-creator">Cancel</button>
+            </div>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="creator-card" data-creator-id="${c.id}">
+        ${c.profile_pic_url ? `<img class="creator-pic" src="${esc(c.profile_pic_url)}" alt="">` : `<div class="creator-pic"></div>`}
+        <div class="creator-name">@${esc(c.username || 'unknown')} — ${esc(c.display_name || c.username || '')}</div>
+        <div class="creator-followers">${esc(c.follower_count || '—')} followers</div>
+        <div class="creator-note">${esc(c.note)}</div>
+        <div class="creator-actions">
+          <button data-action="start-edit-creator" data-id="${c.id}">Edit</button>
+          <button data-action="refresh-creator" data-id="${c.id}">↻ Refresh</button>
+          <button class="danger" data-action="delete-creator" data-id="${c.id}">Delete</button>
+        </div>
+        ${isRefreshing ? `<div class="loading-row" style="margin-top:10px"><div class="spinner" style="width:12px;height:12px"></div>Refreshing…</div>` : ''}
+      </div>`;
+  }
+
+  // ---------------- actions ----------------
+
+  root.addEventListener('click', async (e) => {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    const action = el.dataset.action;
+    try {
+      switch (action) {
+        case 'go-content': state.activeTab = 'content'; render(); break;
+        case 'go-creators': state.activeTab = 'creators'; state.selectedCategoryId = null; render(); break;
+        case 'select-category': state.selectedCategoryId = el.dataset.id; render(); break;
+        case 'back-to-list': state.selectedCategoryId = null; render(); break;
+        case 'toggle-new-category': state.newCategoryOpen = !state.newCategoryOpen; render(); break;
+        case 'create-category': await createCategory(); break;
+        case 'add-link': await addLink(); break;
+        case 'correct-type': await correctType(el.dataset.id, el.dataset.type); break;
+        case 'start-add-creator':
+          state.creatorFormOpen = true;
+          state.creatorForm = { step: 'entry', profileUrl: '', username: '', displayName: '', followers: '', note: '', profilePicUrl: '' };
+          render();
+          break;
+        case 'cancel-add-creator': state.creatorFormOpen = false; render(); break;
+        case 'lookup-creator': await lookupCreator(); break;
+        case 'save-creator': await saveCreator(); break;
+        case 'start-edit-creator': state.editingCreatorId = el.dataset.id; render(); break;
+        case 'cancel-edit-creator': state.editingCreatorId = null; render(); break;
+        case 'save-edit-creator': await saveEditCreator(el.dataset.id); break;
+        case 'delete-creator': await deleteCreator(el.dataset.id); break;
+        case 'refresh-creator': await refreshCreator(el.dataset.id); break;
+      }
+    } catch (err) {
+      showToast(err.message || 'Something went wrong');
+    }
+  });
+
+  async function createCategory() {
+    const name = (document.getElementById('new-cat-name').value || '').trim();
+    if (!name) return;
+    const icon = (document.getElementById('new-cat-icon').value || '').trim() || '📁';
+    const { data, error } = await sb.from('categories').insert({ name, icon }).select().single();
+    if (error) throw error;
+    state.categories.push(data);
+    state.newCategoryOpen = false;
+    render();
+  }
+
+  async function addLink() {
+    const input = document.getElementById('add-link-input');
+    const url = (input.value || '').trim();
+    const catId = state.selectedCategoryId;
+    if (!url || !catId) return;
+    state.addLinkLoading = true;
+    render();
+
+    let type = 'post', thumbnail_url = null, caption = '';
+    try {
+      const { data, error } = await sb.functions.invoke('classify-link', { body: { url } });
+      if (error) throw error;
+      type = data.type || (/\/reel\/|\/reels\/|\/tv\//i.test(url) ? 'reel' : 'post');
+      thumbnail_url = data.thumbnail_url || null;
+      caption = data.caption || '';
+    } catch {
+      type = /\/reel\/|\/reels\/|\/tv\//i.test(url) ? 'reel' : 'post';
+    }
+
+    const { data: row, error: insertErr } = await sb.from('items')
+      .insert({ category_id: catId, source_url: url, type, thumbnail_url, caption })
+      .select().single();
+
+    state.addLinkLoading = false;
+    if (insertErr) { render(); throw insertErr; }
+
+    state.items.unshift(row);
+    const cat = state.categories.find(c => c.id === catId);
+    render();
+    showToast('Saved to ' + (cat ? cat.name : 'category'));
+  }
+
+  async function correctType(itemId, type) {
+    const { error } = await sb.from('items').update({ type }).eq('id', itemId);
+    if (error) throw error;
+    const item = state.items.find(i => i.id === itemId);
+    if (item) item.type = type;
+    render();
+  }
+
+  async function lookupCreator() {
+    const url = (document.getElementById('creator-url-input').value || '').trim();
+    if (!url) return;
+    state.creatorForm.profileUrl = url;
+    state.creatorForm.step = 'loading';
+    render();
+
+    const uname = usernameFromUrl(url) || 'unknown';
+    let displayName = uname.charAt(0).toUpperCase() + uname.slice(1);
+    let followers = '';
+    let profilePicUrl = '';
+    try {
+      const { data, error } = await sb.functions.invoke('fetch-creator-profile', { body: { profileUrl: url } });
+      if (error) throw error;
+      if (data.display_name) displayName = data.display_name;
+      if (data.follower_count) followers = data.follower_count;
+      if (data.profile_pic_url) profilePicUrl = data.profile_pic_url;
+    } catch { /* fall back to blank, editable fields */ }
+
+    state.creatorForm = { step: 'edit', profileUrl: url, username: uname, displayName, followers, note: '', profilePicUrl };
+    render();
+  }
+
+  async function saveCreator() {
+    const displayName = document.getElementById('creator-display-name').value || '';
+    const followers = document.getElementById('creator-followers').value || '';
+    const note = (document.getElementById('creator-note').value || '').trim();
+    if (!note) return;
+    const cf = state.creatorForm;
+    const { data, error } = await sb.from('creators').insert({
+      profile_url: cf.profileUrl,
+      username: cf.username,
+      display_name: displayName,
+      follower_count: followers,
+      profile_pic_url: cf.profilePicUrl || null,
+      note,
+    }).select().single();
+    if (error) throw error;
+    state.creators.unshift(data);
+    state.creatorFormOpen = false;
+    render();
+    showToast('Creator saved');
+  }
+
+  async function saveEditCreator(id) {
+    const card = root.querySelector(`[data-creator-id="${id}"]`);
+    const display_name = card.querySelector('[data-field="displayName"]').value;
+    const follower_count = card.querySelector('[data-field="followers"]').value;
+    const note = card.querySelector('[data-field="note"]').value;
+    const { error } = await sb.from('creators').update({ display_name, follower_count, note }).eq('id', id);
+    if (error) throw error;
+    const c = state.creators.find(c => c.id === id);
+    if (c) Object.assign(c, { display_name, follower_count, note });
+    state.editingCreatorId = null;
+    render();
+  }
+
+  async function deleteCreator(id) {
+    const { error } = await sb.from('creators').delete().eq('id', id);
+    if (error) throw error;
+    state.creators = state.creators.filter(c => c.id !== id);
+    render();
+  }
+
+  async function refreshCreator(id) {
+    const c = state.creators.find(c => c.id === id);
+    if (!c) return;
+    state.refreshingCreatorId = id;
+    render();
+    try {
+      const { data, error } = await sb.functions.invoke('fetch-creator-profile', { body: { profileUrl: c.profile_url } });
+      if (error) throw error;
+      const patch = {};
+      if (data.profile_pic_url) patch.profile_pic_url = data.profile_pic_url;
+      if (data.follower_count) patch.follower_count = data.follower_count;
+      if (Object.keys(patch).length) {
+        await sb.from('creators').update(patch).eq('id', id);
+        Object.assign(c, patch);
+      }
+      showToast('Profile refreshed');
+    } catch (e) {
+      showToast('Could not refresh profile');
+    } finally {
+      state.refreshingCreatorId = null;
+      render();
+    }
+  }
+}
+</script>
+</body>
+</html>
