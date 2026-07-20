@@ -5,7 +5,7 @@ into your own categories, and keep a running list of favorite creators with
 your own notes. No login screen — opens straight into the app behind a silent
 anonymous Supabase session.
 
-Frontend is a single static file, [`collector.html`](collector.html) — plain
+Frontend is a single static file, [`index.html`](index.html) — plain
 HTML/CSS/JS, no build step, no framework. It talks to a Supabase project
 (Postgres + two Edge Functions) for storage and for the two things a browser
 can't do itself: reading Instagram's public page server-side to guess a
@@ -54,7 +54,7 @@ link's type and to pull a creator's public profile info.
 
 5. **Configure the frontend.** In your project's dashboard under *Project
    Settings → API*, copy the **Project URL** and **anon public key**. Paste
-   them into the config block near the top of `collector.html`'s
+   them into the config block near the top of `index.html`'s
    `<script type="module">`:
 
    ```js
@@ -62,7 +62,7 @@ link's type and to pull a creator's public profile info.
    const SUPABASE_ANON_KEY = 'eyJ...';
    ```
 
-6. **Open `collector.html`.** Locally (just double-click it, or serve it with
+6. **Open `index.html`.** Locally (just double-click it, or serve it with
    any static file server) or host it anywhere that serves static files
    (e.g. GitHub Pages). No `.env` file, no build pipeline.
 
@@ -83,7 +83,7 @@ configured yet" message instead of a blank page or a thrown error.
 ## File layout
 
 ```
-collector.html                                 frontend (this is the app)
+index.html                                 frontend (this is the app)
 supabase-schema.sql                             Postgres schema + RLS policies
 supabase/functions/classify-link/index.ts       Reel/Carousel/Post detection
 supabase/functions/fetch-creator-profile/index.ts   creator profile lookup

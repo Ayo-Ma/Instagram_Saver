@@ -17,8 +17,14 @@ create table if not exists items (
   type text not null check (type in ('reel', 'carousel', 'post')),
   thumbnail_url text,
   caption text,
+  video_url text,
+  media_urls jsonb,
   created_at timestamptz not null default now()
 );
+
+-- Idempotent for projects that ran an earlier version of this schema.
+alter table items add column if not exists video_url text;
+alter table items add column if not exists media_urls jsonb;
 
 create table if not exists creators (
   id uuid primary key default gen_random_uuid(),
