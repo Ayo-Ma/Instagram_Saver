@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node verify-watch-inbox.js)",
+      "Bash(node check-watch-network.js)"
+    ]
+  }
+}
